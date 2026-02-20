@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useWebSocket } from './hooks/useWebSocket';
-import { LanguageProvider } from './context/LanguageContext';
+import { LanguageProvider, useLanguage, type Language } from './context/LanguageContext';
 
 // Components
 import SleepScreen from './components/SleepScreen';
@@ -9,8 +9,19 @@ import LanguageSelect from './components/LanguageSelect';
 import MainMenu from './components/MainMenu';
 import VoiceConversation from './components/VoiceConversation';
 
-export default function App() {
+const LANGUAGE_TO_CODE: Record<Language, string> = {
+  English: 'en',
+  Kannada: 'kn',
+  Hindi: 'hi',
+  Tamil: 'ta',
+  Telugu: 'te',
+  Malayalam: 'ml',
+};
+
+function AppContent() {
   const { state, payload, setManualState, sendMessage } = useWebSocket('ws://localhost:8000/ws/clara');
+  const { language } = useLanguage();
+  const languageCode = LANGUAGE_TO_CODE[language] ?? 'en';
   
   // Debug mode: Listen for keys 0-8
   useEffect(() => {
@@ -54,8 +65,12 @@ export default function App() {
           <motion.div key="menu" className="w-full h-full">
             <MainMenu 
               onAction={(id) => {
-                sendMessage({ action: 'menu_select', id });
-                if (id === 'voice') setManualState(5);
+                if (id === 'voice') {
+                  sendMessage({ action: 'menu_select', id: 'voice', languageCode });
+                  setManualState(5);
+                } else {
+                  sendMessage({ action: 'menu_select', id });
+                }
               }} 
             />
           </motion.div>
@@ -68,7 +83,10 @@ export default function App() {
                 { id: '1', role: 'clara', text: 'Hello! I am CLARA. How can I help you today?' }
               ]}
               isListening={payload?.isListening ?? true}
-              onBack={() => setManualState(4)}
+              onBack={() => {
+                sendMessage({ action: 'back' });
+                setManualState(4);
+              }}
             />
           </motion.div>
         );
@@ -98,28 +116,34 @@ export default function App() {
   };
 
   return (
-    <LanguageProvider>
-      <div className="relative w-full h-full bg-stone-950 overflow-hidden">
-        {/* Global Warm Glow */}
-        <div className="absolute inset-0 warm-glow pointer-events-none z-0" />
-        
-        {/* Main Content */}
-        <main className="relative z-10 w-full h-full">
-          <AnimatePresence mode="wait">
-            {renderState()}
-          </AnimatePresence>
-        </main>
+    <div className="relative w-full h-full bg-stone-950 overflow-hidden">
+      {/* Global Warm Glow */}
+      <div className="absolute inset-0 warm-glow pointer-events-none z-0" />
+      
+      {/* Main Content */}
+      <main className="relative z-10 w-full h-full">
+        <AnimatePresence mode="wait">
+          {renderState()}
+        </AnimatePresence>
+      </main>
 
-        {/* Subtle Kiosk Frame/Overlay */}
-        <div className="absolute inset-0 border-[24px] border-black/20 pointer-events-none z-50 rounded-[40px]" />
-        
-        {/* Debug Indicator (Hidden in production) */}
-        {process.env.NODE_ENV === 'development' && (
-          <div className="absolute bottom-4 right-4 text-[8px] text-stone-800 uppercase tracking-widest pointer-events-none">
-            Kiosk Mode Active • State: {state} • WS: Connected
-          </div>
-        )}
-      </div>
+      {/* Subtle Kiosk Frame/Overlay */}
+      <div className="absolute inset-0 border-[24px] border-black/20 pointer-events-none z-50 rounded-[40px]" />
+      
+      {/* Debug Indicator (Hidden in production) */}
+      {process.env.NODE_ENV === 'development' && (
+        <div className="absolute bottom-4 right-4 text-[8px] text-stone-800 uppercase tracking-widest pointer-events-none">
+          Kiosk Mode Active • State: {state} • WS: Connected
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <LanguageProvider>
+      <AppContent />
     </LanguageProvider>
   );
 }

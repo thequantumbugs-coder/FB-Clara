@@ -6,7 +6,8 @@ cd "$(dirname "$0")"
 if [ ! -d .venv ]; then
   echo "Creating virtualenv..."
   python3 -m venv .venv
-  .venv/bin/pip install -q -r backend/requirements-minimal.txt
+  # Full stack (voice/LLM). For API-only use backend/requirements-minimal.txt.
+  .venv/bin/pip install -q -r backend/requirements.txt
 fi
 echo "Starting CLARA backend at http://localhost:8000"
 exec .venv/bin/python backend/main.py
